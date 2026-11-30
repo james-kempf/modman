@@ -162,7 +162,7 @@ function TopBar() {
     // takes the free space between it and the account (its 1fr column stays even when the slot is empty), never
     // less than one control width (48px: a disc-only toast). Toasts are h-control and the row is at least
     // h-control tall (auto-rows), so row 1 has one height with or without a toast, at every width.
-    <header aria-label="App" className="shrink-0 border-b border-white/5 bg-ink px-6 lg:px-10">
+    <header aria-label="App" className="shrink-0 border-b border-hairline bg-ink px-6 lg:px-10">
       <div className="grid grid-cols-[auto_auto_minmax(0,max-content)_minmax(var(--spacing-control),1fr)_auto_auto] auto-rows-[minmax(var(--spacing-control),auto)] items-center gap-x-4 gap-y-2 pt-4 pb-2 lg:gap-x-6">
         <Brand />
         <span aria-hidden className="h-8 w-px shrink-0 bg-hairline" />

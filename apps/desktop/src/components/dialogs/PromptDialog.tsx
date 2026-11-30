@@ -13,7 +13,7 @@ import type { PromptEvent } from "../../ipc/events";
 import type { Answer, FomodOption, GroupType, Prompt } from "../../ipc/types";
 import { Dialog } from "./Dialog";
 import { CheckIcon, WarningIcon } from "@phosphor-icons/react";
-import { Badge, Button, TextField, TILE, bytes, cx } from "../ui";
+import { Badge, Button, MARK_OFF, MARK_ON, NOTICE_ROSE, OPTION_OFF, OPTION_ON, TextField, TILE, bytes, cx } from "../ui";
 
 /**
  * Dispatched on the document once an answer reached the backend (detail: PromptAnsweredDetail), so whoever
@@ -167,8 +167,8 @@ function Choice({
       className={cx(
         "flex min-h-control-lg w-full items-start gap-3 rounded-card border px-4 py-3 text-left transition-colors duration-base",
         selected
-          ? "border-accent-400/40 bg-accent-400/10"
-          : "border-hairline bg-fill-1",
+          ? OPTION_ON
+          : OPTION_OFF,
       )}
     >
       <span
@@ -177,8 +177,8 @@ function Choice({
           "mt-0.5 grid size-icon shrink-0 place-items-center border-2 transition-colors duration-base",
           multi ? "rounded-inset" : "rounded-pill",
           selected
-            ? "border-accent-400 bg-accent-400 text-accent-950 in-highlight:border-accent-700 in-highlight:bg-accent-700 in-highlight:text-white"
-            : "border-zinc-500",
+            ? MARK_ON
+            : MARK_OFF,
         )}
       >
         {selected && (multi ? <CheckIcon size={12} weight="bold" /> : <span className="size-2 rounded-pill bg-accent-950 in-highlight:bg-white" />)}
@@ -363,7 +363,7 @@ function FomodGroup({ p, answer, cancel, sending }: Props<"fomod_group">) {
       {p.error && (
         <p
           role="alert"
-          className="mb-5 flex items-start gap-2 rounded-card border border-rose-400/15 bg-rose-500/5 px-4 py-3 text-body text-rose-200"
+          className={cx("mb-5 flex items-start gap-2 rounded-card border px-4 py-3 text-body", NOTICE_ROSE)}
         >
           <WarningIcon aria-hidden size={16} weight="bold" className="mt-0.5 shrink-0" />
           {p.error}

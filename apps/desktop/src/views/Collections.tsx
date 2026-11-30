@@ -18,7 +18,7 @@ import {
   TrashIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-import { Badge, Button, Card, CardSection, Empty, ErrorNote, Segmented, TextField, Toggle, SECTION_PAD, ViewFrame, bytes, cx, monogram, when } from "../components/ui";
+import { Badge, Button, Card, CardSection, Empty, ErrorNote, NOTICE_AMBER, Segmented, TextField, Toggle, SECTION_PAD, ViewFrame, bytes, cx, monogram, when } from "../components/ui";
 import * as ipc from "../ipc/commands";
 import type { CollectionInfo, CollectionRemoved, CollectionResult } from "../ipc/types";
 import { NoGame } from "../components/shell/NoGame";
@@ -118,7 +118,7 @@ function Installed({ game }: { game: string }) {
                   </span>
                 </div>
                 {c.failed.length > 0 && (
-                  <div className="mt-4 rounded-inner border border-amber-400/15 bg-amber-400/5 px-3.5 py-2.5 text-label text-amber-200">
+                  <div className={cx("mt-4 rounded-inner border px-3.5 py-2.5 text-label", NOTICE_AMBER)}>
                     <div className="flex items-center gap-2 font-medium">
                       <WarningIcon aria-hidden size={14} /> {c.failed.length} failed
                     </div>

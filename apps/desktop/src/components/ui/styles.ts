@@ -64,3 +64,14 @@ export const MUTED_NOTE = "text-label leading-snug text-dim";
  * one, and a page change keeps the previous page up (dimmed) until then.
  */
 export const SKELETON_DELAY_MS = 300;
+
+/** Option-card / checkbox-row border and fill: selected (accent wash) and resting (hairline). */
+export const OPTION_ON = "border-accent-400/40 bg-accent-400/10";
+export const OPTION_OFF = "border-hairline bg-fill-1";
+/** The box of a checkbox / radio mark (2px outline): checked fill, or the resting zinc-500 outline (3:1 on ink). */
+export const MARK_ON =
+  "border-accent-400 bg-accent-400 text-accent-950 in-highlight:border-accent-700 in-highlight:bg-accent-700 in-highlight:text-white";
+export const MARK_OFF = "border-zinc-500";
+/** Status notices: hairline-weight tinted border (400/15), 5% wash. */
+export const NOTICE_ROSE = "border-rose-400/15 bg-rose-400/5 text-rose-200";
+export const NOTICE_AMBER = "border-amber-400/15 bg-amber-400/5 text-amber-200";

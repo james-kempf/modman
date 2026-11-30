@@ -39,6 +39,8 @@ import {
   ErrorNote,
   IconButton,
   LIST_ROW,
+  MARK_OFF,
+  MARK_ON,
   Pagination,
   SKELETON_DELAY_MS,
   SearchRow,
@@ -808,8 +810,8 @@ function SelectBox({
         className={cx(
           "grid size-icon place-items-center rounded-inset border-2",
           checked
-            ? "border-accent-400 bg-accent-400 text-accent-950 in-highlight:border-accent-700 in-highlight:bg-accent-700 in-highlight:text-white"
-            : "border-zinc-500",
+            ? MARK_ON
+            : MARK_OFF,
         )}
       >
         {checked && <CheckIcon size={12} weight="bold" />}

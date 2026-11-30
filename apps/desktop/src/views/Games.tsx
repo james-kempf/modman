@@ -105,7 +105,7 @@ function GameTile({ game }: { game: GameView }) {
       onClick={() => void select()}
       className={cx(
         TILE,
-        game.active ? "border-accent-400/50 bg-white/4" : "border-white/6 bg-ink-2",
+        game.active ? "border-accent-400/40 bg-white/4" : "border-hairline bg-ink-2",
       )}
     >
       <Art
@@ -234,7 +234,7 @@ function DetectedTile({ found }: { found: Detected }) {
       data-detected={found.domain}
       title={found.install_dir}
       onClick={add}
-      className={cx(TILE, "border-dashed bg-ink-2/60", supported ? "border-white/15" : "border-white/8 opacity-80")}
+      className={cx(TILE, "border-dashed bg-ink-2/60", supported ? "border-line-strong" : "border-line opacity-80")}
     >
       <Art name={found.name} artKey={["steam-art", found.appid]} load={() => ipc.steamArt(found.appid)} />
       <span className="grid min-w-0 gap-2 px-1">

@@ -340,7 +340,7 @@ export function RunLog({ runs }: { runs: RunLogEntry[] }) {
   return (
     <ul aria-label="Auto-update runs" className="grid gap-1.5">
       {runs.map((r) => (
-        <li key={r.id} tabIndex={0} className="grid gap-0.5 rounded-inner border border-white/5 bg-ink px-3 py-2 text-[12.5px]">
+        <li key={r.id} tabIndex={0} className="grid gap-0.5 rounded-inner border border-hairline bg-ink px-3 py-2 text-[12.5px]">
           <span className="flex flex-wrap items-center gap-2">
             <StatusDot tone={OUTCOME[r.outcome]} />
             <span className="text-zinc-200">{when(r.started_at)}</span>
@@ -368,7 +368,7 @@ function ConfigCard() {
         </CardSection>
       ) : (
         // Rows divide with a top border; the first row has none.
-        <ul className="grid [&>li]:border-t [&>li]:border-white/5 [&>li:first-child]:border-t-0">
+        <ul className="grid [&>li]:border-t [&>li]:border-hairline [&>li:first-child]:border-t-0">
           {q.data?.map((e) => (
             // Text fields key on the value too: a saved (or refetched) value resets the field. Switches and
             // dropdowns show the value as given and must stay mounted, so focus stays on them after a change.

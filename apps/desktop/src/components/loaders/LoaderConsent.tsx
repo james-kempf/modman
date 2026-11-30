@@ -14,7 +14,7 @@ import { useUi, type LoaderConsent } from "../../app/store";
 import { loaderPreviewReopen, loaderRun } from "../../ipc/commands";
 import type { LoaderCard, Preview, RunReport } from "../../ipc/types";
 import { Dialog } from "../dialogs/Dialog";
-import { Badge, Button, TILE, cx } from "../ui";
+import { Badge, Button, MARK_OFF, MARK_ON, NOTICE_AMBER, OPTION_OFF, OPTION_ON, TILE, cx } from "../ui";
 import { LoaderErrorNote } from "./LoaderError";
 
 export const OP_VERB: Record<Preview["op"], string> = {
@@ -185,7 +185,7 @@ function Review({ preview: p, acked, busy, onAck }: { preview: Preview; acked: b
     <div className="grid gap-5">
       <div
         role="note"
-        className="flex items-start gap-3 rounded-card border border-amber-400/15 bg-amber-500/5 px-4 py-3 text-body text-amber-100"
+        className={cx("flex items-start gap-3 rounded-card border px-4 py-3 text-body", NOTICE_AMBER)}
       >
         <ShieldWarningIcon aria-hidden size={20} weight="duotone" className="mt-0.5 shrink-0 text-amber-300" />
         <div>
@@ -219,7 +219,7 @@ function Review({ preview: p, acked, busy, onAck }: { preview: Preview; acked: b
             onClick={onAck}
             className={cx(
               "flex min-h-control-lg w-full items-start gap-3 rounded-card border px-4 py-3 text-left text-body transition-colors duration-base",
-              acked ? "border-accent-400/40 bg-accent-400/10" : "border-hairline bg-fill-1",
+              acked ? OPTION_ON : OPTION_OFF,
             )}
           >
             <span
@@ -227,8 +227,8 @@ function Review({ preview: p, acked, busy, onAck }: { preview: Preview; acked: b
               className={cx(
                 "mt-0.5 grid size-icon shrink-0 place-items-center rounded-inset border-2",
                 acked
-                  ? "border-accent-400 bg-accent-400 text-accent-950 in-highlight:border-accent-700 in-highlight:bg-accent-700 in-highlight:text-white"
-                  : "border-zinc-500",
+                  ? MARK_ON
+                  : MARK_OFF,
               )}
             >
               {acked && <CheckIcon size={12} weight="bold" />}
