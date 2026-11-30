@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { errMsg } from "../../app/bridge";
 import * as ipc from "../../ipc/commands";
 import type { AboutTarget } from "../../ipc/types";
+import { PAD_INERT_ATTR } from "../../nav/spatial";
 import { ErrorNote } from "../ui";
 import { BBCode } from "./bbcode";
 import { MarkdownText } from "./markdown";
@@ -26,7 +27,7 @@ export function About({ game, target, summary }: { game: string | null; target: 
   });
   const description = target && q.data;
   return (
-    <section data-slot="about" aria-label="About" className="mt-5 grid gap-2">
+    <section data-slot="about" {...{ [PAD_INERT_ATTR]: "" }} aria-label="About" className="mt-5 grid gap-2">
       <h3 className="eyebrow">About</h3>
       {target && q.isPending && (
         <p role="status" className="text-label text-zinc-400">

@@ -107,3 +107,15 @@ describe("d-pad", () => {
     expect(dpad.flat()).toContainEqual({ type: "move", dir: "down" });
   });
 });
+
+describe("controller mode and inert scroll content", () => {
+  it("drops links in [data-nav-pad-inert] from nav only in controller mode; the pane stays a stop", async () => {
+    const { focusables } = await import("./spatial");
+    document.body.innerHTML = `<div id="pane" data-scroll-pane tabindex="0"><section data-nav-pad-inert><a href="#x">l</a></section><button id="b">b</button></div>`;
+    const ids = () => focusables().map((e) => e.id || e.tagName);
+    expect(ids()).toEqual(["pane", "A", "b"]);
+    document.documentElement.dataset.pad = "";
+    expect(ids()).toEqual(["pane", "b"]);
+    delete document.documentElement.dataset.pad;
+  });
+});

@@ -24,6 +24,18 @@ export function padSkipped(el: Element): boolean {
   return el.ownerDocument.documentElement.dataset.pad !== undefined && el.closest(`[${PAD_SKIP_ATTR}]`) !== null;
 }
 
+/**
+ * Marks read-only scrollable content (the About description): its links and buttons leave the nav order
+ * in controller mode, so D-pad navigation never jumps the scroll position. The enclosing scroll pane is the
+ * stop instead, scrolled by the right stick.
+ */
+export const PAD_INERT_ATTR = "data-nav-pad-inert";
+
+/** True when controller mode takes `el` out of focus and spatial nav right now: a skipped tab or inert content. */
+function padExcluded(el: Element): boolean {
+  return padSkipped(el) || (el.ownerDocument.documentElement.dataset.pad !== undefined && el.closest(`[${PAD_INERT_ATTR}]`) !== null);
+}
+
 /** A roving-tabindex group (focusable Tabs): its tabindex=-1 members stay spatial-nav stops. */
 const ROVING = "[data-nav-roving]";
 
@@ -54,7 +66,7 @@ function visible(el: HTMLElement): boolean {
 }
 
 export function focusables(scope: HTMLElement = navScope()): HTMLElement[] {
-  return Array.from(scope.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => visible(el) && !padSkipped(el));
+  return Array.from(scope.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => visible(el) && !padExcluded(el));
 }
 
 /**

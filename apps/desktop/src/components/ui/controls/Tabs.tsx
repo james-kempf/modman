@@ -227,6 +227,8 @@ export function Tabs<T extends string>({
       <div
         ref={panel}
         data-scroll-pane
+        // A scroll container is a focus stop: keyboard users scroll it, and in controller mode it stands in for its inert content.
+        tabIndex={0}
         role="tabpanel"
         id={`${id}-panel-${value}`}
         aria-labelledby={`${id}-tab-${value}`}
