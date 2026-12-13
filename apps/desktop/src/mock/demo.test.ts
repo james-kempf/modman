@@ -277,7 +277,8 @@ describe("demo backend", () => {
     expect(names.filter((n) => n.startsWith("abc mod"))).toEqual(["abc mod 1", "abc mod 2"]);
   });
 
-  // CT2 D16: fails when updates_install ignores the updates that updates_check reported.
+  // CT2 D16: fails when updates_install ignores the updates that updates_check reported, or drops installed
+  // entries from `updates` (the backend keeps every update found).
   it("updates_install installs the reported updates", async () => {
     const d = demo();
     const m = (await d.call<ModsView>("mods_list")).mods[0];
@@ -285,7 +286,7 @@ describe("demo backend", () => {
       checked: 3, fetched: 1, stopped_early: false, installed: 0,
       updates: [{ mod: m, file: { file_id: 9, name: "SkyUI 6.0", version: "6.0" }, pinned: false }],
     });
-    expect(await d.call("updates_install", {})).toMatchObject({ installed: 1, updates: [] });
+    expect(await d.call("updates_install", {})).toMatchObject({ installed: 1, updates: [{ pinned: false }] });
     const after = await d.call<ModsView>("mods_list");
     expect(after.mods[0].version).toBe("6.0");
     expect(after.changed_since_deploy).toBe(true);

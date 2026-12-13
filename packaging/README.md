@@ -123,9 +123,18 @@ Game Mode has no system browser, so clicking a Nexus "Mod manager download" butt
 
 Links expire (the `expires` parameter), so paste them soon after copying.
 
-### Controller: keyboard-mapped Steam Input layout (fallback)
+### Controller: Steam Input (Steam Controller, Steam Deck)
 
-The UI is fully keyboard-navigable. If gamepad input does not reach the webview in Game Mode, use a keyboard-mapped layout. In the shortcut's **Controller settings**, choose the template **Keyboard (WASD) and Mouse** and edit it as follows:
+Steam Input turns the Steam Controller (and the Deck's own pad) into a virtual Xbox 360 pad. Vessel reads pads only through the webview's Gamepad API, so the controller works only if the bundled WebKitGTK exposes that virtual pad. This is not yet confirmed on a Deck. If it does:
+
+1. In the shortcut's **Controller settings**, pick the **Gamepad** template (the default Xbox layout). Press a button once with Vessel focused: WebKitGTK shows a pad to the page only after an input.
+2. Check in Vessel: the D-pad or left stick moves focus, A selects, B closes, Y focuses search, Start opens the menu, LB/RB switch tabs, LT/RT switch pages and the right stick scrolls.
+
+If nothing responds, check `~/.local/state/vessel/vessel.log`. `gamepad start:` and `gamepadconnected:` lines list each pad the webview exposes (id, mapping, button and axis counts), and `window focused:` lines show whether Vessel's window has focus (WebKitGTK sends pad input only to the focused window). Then use the keyboard-mapped layout below. The UI is fully keyboard-navigable either way.
+
+#### Fallback: keyboard-mapped Steam Input layout
+
+In the shortcut's **Controller settings**, choose the template **Keyboard (WASD) and Mouse** and edit it as follows:
 
 | Control | Mapping |
 | :--- | :--- |

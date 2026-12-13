@@ -89,6 +89,7 @@
     "allow-launch-options-apply",
     "allow-loader-junk-scan",
     "allow-loader-junk-remove",
-    "allow-loader-log-get"
+    "allow-loader-log-get",
+    "allow-gamepad-log"
   ]
 }

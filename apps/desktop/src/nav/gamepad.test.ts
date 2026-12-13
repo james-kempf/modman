@@ -150,6 +150,26 @@ describe("gamepad mapping (mocked navigator.getGamepads)", () => {
     stop();
   });
 
+  // Fails when the diagnostic log (the only trace of what WebKitGTK exposes on a Deck) drops the pad's
+  // id, mapping or button/axis counts, or skips the start/connect/disconnect lines.
+  it("logs the exposed pads at start and on connect/disconnect", () => {
+    const s = mockPads();
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+    const lines: string[] = [];
+    const stop = startGamepadLoop(() => {}, window, new GamepadNav(), (l) => lines.push(l));
+    s.pads = [null, { ...pad(), axes: [0, 0, 0, 0], id: "Microsoft X-Box 360 pad 0", mapping: "standard" } as Pad];
+    window.dispatchEvent(new Event("gamepadconnected"));
+    s.pads = [];
+    window.dispatchEvent(new Event("gamepaddisconnected"));
+    expect(lines).toEqual([
+      "start: api=yes pads=none",
+      'gamepadconnected: api=yes pads=#1 "Microsoft X-Box 360 pad 0" mapping=standard buttons=17 axes=4',
+      "gamepaddisconnected: api=yes pads=none",
+    ]);
+    stop();
+  });
+
   // Fails when focus stays stranded on a tab controller mode just took out of navigation, or when the
   // waking D-pad press also moves on (skipping the panel's first control).
   it("the first pad press moves focus off a pad-skipped tab into its panel", () => {

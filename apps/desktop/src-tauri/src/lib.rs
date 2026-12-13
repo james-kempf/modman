@@ -96,10 +96,11 @@ pub fn run() {
                 })?;
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if let tauri::WindowEvent::Destroyed = event {
-                window.state::<AppState>().0.prompts.close();
-            }
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::Destroyed => window.state::<AppState>().0.prompts.close(),
+            // WebKitGTK feeds gamepad input only to a window with toplevel focus.
+            tauri::WindowEvent::Focused(f) => tracing::info!("window focused: {f}"),
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
@@ -184,6 +185,7 @@ pub fn run() {
             commands::loader_junk_scan,
             commands::loader_junk_remove,
             commands::loader_log_get,
+            commands::gamepad_log,
         ])
         .run(tauri::generate_context!());
     if let Err(e) = result {

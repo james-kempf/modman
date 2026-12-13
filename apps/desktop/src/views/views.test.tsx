@@ -10,6 +10,8 @@ import type { Handler } from "../mock/fake";
 import { setup } from "../test/harness";
 import { installTarget } from "./Requirements";
 import { demoPreview } from "../mock/loaders";
+import type { UpdateReport } from "../ipc/types";
+import { modsUpdatedMsg } from "./Overview";
 
 async function open(view: ViewId, handlers: Record<string, Handler> = {}, games = [game()]) {
   const env = await setup(handlers, games);
@@ -100,6 +102,90 @@ describe("Overview", () => {
     expect(await screen.findByRole("main", { name: "Games" })).toBeInTheDocument();
     expect(document.activeElement).toHaveAttribute("data-tab", "games");
     expect(within(screen.getByRole("main")).getByRole("button", { name: "Add game" })).toBeInTheDocument();
+  });
+
+  describe("Update mods", () => {
+    const report = (o: Partial<UpdateReport> = {}): UpdateReport => ({ checked: 2, fetched: 2, stopped_early: false, updates: [], installed: 0, ...o });
+    const modsCard = () => screen.findByRole("region", { name: "Mods" });
+    // An update entry as the backend reports it (installed ones stay in `updates`).
+    const upd = (name: string, pinned = false) =>
+      ({ mod: mod({ name }), file: { file_id: 1, name: "f", version: "2" }, pinned }) as unknown as UpdateReport["updates"][number];
+
+    // Fails when the button installs another game's updates, skips the fresh Nexus check, a second press during
+    // the run starts a second run, or installed entries left in `updates` are reported as pinned.
+    it("installs the shown game's updates once and reports the count", async () => {
+      let finish!: (r: UpdateReport) => void;
+      const { t, user } = await open("overview", {
+        mods_list: () => ({ mods: [mod({ name: "A" })], changed_since_deploy: false }),
+        updates_install: () => new Promise<UpdateReport>((res) => (finish = res)),
+      });
+      const btn = await within(await modsCard()).findByRole("button", { name: "Update mods" });
+      await user.click(btn);
+      await waitFor(() => expect(btn).toHaveAttribute("aria-busy", "true"));
+      await user.click(btn);
+      expect(t.callsOf("updates_install")).toEqual([{ game: "skyrimspecialedition", all: false, refresh: true }]);
+      await act(async () => finish(report({ installed: 2, updates: [upd("A"), upd("B"), upd("C", true)] })));
+      await waitFor(() =>
+        expect(useUi.getState().toast).toMatchObject({ tone: "success", text: "Updated", detail: "2 updates installed · 1 pinned mod not updated" }),
+      );
+      expect(btn).not.toHaveAttribute("aria-busy");
+    });
+
+    // Fails when nothing to install reads as an update, or pinned leftovers read as "all up to date".
+    it("says up to date, or names pinned updates left", async () => {
+      const { user } = await open("overview", {
+        mods_list: () => ({ mods: [mod({ name: "A" })], changed_since_deploy: false }),
+        updates_install: () => report(),
+      });
+      const btn = await within(await modsCard()).findByRole("button", { name: "Update mods" });
+      await user.click(btn);
+      await waitFor(() => expect(useUi.getState().toast).toMatchObject({ tone: "info", text: "No updates", detail: "All mods are up to date" }));
+      expect(modsUpdatedMsg(report({ updates: [upd("A", true)] }))).toEqual({
+        title: "Nothing installed",
+        detail: "1 pinned mod not updated",
+      });
+    });
+
+    // Fails when failed downloads (or loader updates left waiting) read as pinned or as "all up to date".
+    it("names updates that were found but not installed", () => {
+      expect(modsUpdatedMsg(report({ updates: [upd("A"), upd("B")] }))).toEqual({
+        title: "Nothing installed",
+        detail: "2 not installed (see log)",
+      });
+      expect(modsUpdatedMsg(report({ installed: 1, updates: [upd("A"), upd("B"), upd("C", true)] }))).toEqual({
+        title: "Updated",
+        detail: "1 update installed · 1 pinned mod not updated · 1 not installed (see log)",
+      });
+    });
+
+    // Fails when a game with no Nexus mods (nothing checked) reads as "all up to date".
+    it("says nothing was checked when no mod comes from Nexus", () => {
+      expect(modsUpdatedMsg(report({ checked: 0, fetched: 0 }))).toEqual({ title: "No updates", detail: "No Nexus mods to check" });
+    });
+
+    // Fails when a backend error (e.g. no Nexus login) finishes silently.
+    it("reports a failure", async () => {
+      const { user } = await open("overview", {
+        mods_list: () => ({ mods: [mod({ name: "A" })], changed_since_deploy: false }),
+        updates_install: () => {
+          throw { message: "not logged in to Nexus" };
+        },
+      });
+      await user.click(await within(await modsCard()).findByRole("button", { name: "Update mods" }));
+      await waitFor(() => expect(useUi.getState().toast).toMatchObject({ tone: "error", text: "Failed", detail: "Update mods · not logged in to Nexus" }));
+    });
+
+    // Fails when a game without mods runs a Nexus check, or the button is natively disabled (pad focus drops).
+    it("is inactive with a visible reason when the game has no mods", async () => {
+      const { t, user } = await open("overview", { mods_list: () => ({ mods: [], changed_since_deploy: false }) });
+      const card = await modsCard();
+      await waitFor(() => expect(within(card).getByRole("button", { name: "Update mods" })).toHaveAttribute("aria-disabled", "true"));
+      const btn = within(card).getByRole("button", { name: "Update mods" });
+      expect(btn).not.toBeDisabled();
+      expect(btn).toHaveAccessibleDescription("No mods to update");
+      await user.click(btn);
+      expect(t.callsOf("updates_install")).toHaveLength(0);
+    });
   });
 
   it("Purge is a single click (the backend confirms through a prompt)", async () => {

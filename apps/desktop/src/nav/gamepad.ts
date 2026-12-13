@@ -187,7 +187,11 @@ export function startGamepadLoop(
   dispatch: (a: NavAction) => void,
   win: Window = window,
   nav: GamepadNav = new GamepadNav(),
+  log: (line: string) => void = () => {},
 ): () => void {
+  // Diagnostic: what the webview exposes (a Steam Input pad that never shows up here is a backend issue).
+  const report = (what: string) => log(`${what}: ${describePads(win)}`);
+  const onPadEvent = (e: Event) => report(e.type);
   let frame = 0;
   let running = false;
   const tick = () => {
@@ -219,10 +223,15 @@ export function startGamepadLoop(
       nav.arbiter.reset();
     }
   };
+  win.addEventListener("gamepadconnected", onPadEvent);
+  win.addEventListener("gamepaddisconnected", onPadEvent);
   win.addEventListener("gamepadconnected", start);
   win.addEventListener("gamepaddisconnected", stopLoop);
+  report("start");
   if (defaultPadsOf(win).some((p) => p?.connected)) start();
   return () => {
+    win.removeEventListener("gamepadconnected", onPadEvent);
+    win.removeEventListener("gamepaddisconnected", onPadEvent);
     win.removeEventListener("gamepadconnected", start);
     win.removeEventListener("gamepaddisconnected", stopLoop);
     running = false;
@@ -234,4 +243,13 @@ export function startGamepadLoop(
 function defaultPadsOf(win: Window): ReadonlyArray<Gamepad | null> {
   const n = win.navigator;
   return n.getGamepads ? Array.from(n.getGamepads()) : [];
+}
+
+/** One line: whether the Gamepad API exists, then each exposed pad's slot, id, mapping and counts. */
+function describePads(win: Window): string {
+  if (!win.navigator.getGamepads) return "api=no";
+  const pads = defaultPadsOf(win).flatMap((p, i) =>
+    p ? [`#${i} ${JSON.stringify(p.id)} mapping=${p.mapping || '""'} buttons=${p.buttons.length} axes=${p.axes.length}`] : [],
+  );
+  return `api=yes pads=${pads.join("; ") || "none"}`;
 }

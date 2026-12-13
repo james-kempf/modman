@@ -87,4 +87,5 @@ pub const COMMANDS: &[&str] = &[
     "loader_junk_scan",
     "loader_junk_remove",
     "loader_log_get",
+    "gamepad_log",
 ];

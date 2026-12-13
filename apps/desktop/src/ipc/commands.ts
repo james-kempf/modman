@@ -157,6 +157,7 @@ export const COMMANDS = [
   "loader_junk_scan",
   "loader_junk_remove",
   "loader_log_get",
+  "gamepad_log",
 ] as const;
 export type CommandName = (typeof COMMANDS)[number];
 
@@ -502,3 +503,5 @@ export const loaderJunkRemove = (modIds: number[], game?: Game) =>
   call<number>("loader_junk_remove", { game: game ?? null, mod_ids: modIds });
 /** A run's installer output, redacted. */
 export const loaderLogGet = (runId: number) => call<string>("loader_log_get", { run_id: runId });
+/** Diagnostic: one Gamepad API line (what the webview exposes) into the shared log. */
+export const gamepadLog = (line: string) => call<void>("gamepad_log", { line });

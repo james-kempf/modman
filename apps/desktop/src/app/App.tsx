@@ -83,7 +83,7 @@ export function App() {
 
   useEffect(() => {
     const stopKeys = installKeyboardNav();
-    const stopPad = startGamepadLoop((a) => performNav(a));
+    const stopPad = startGamepadLoop((a) => performNav(a), window, undefined, (l) => void ipc.gamepadLog(l).catch(() => {}));
     const stopRecovery = installFocusRecovery();
     const stopModality = installModalityTracking();
     // Start on the selected view tab so arrows/D-pad work right away.

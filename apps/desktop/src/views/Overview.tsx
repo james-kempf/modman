@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Overview of the active game: play and its folders, deployment
-// (deploy/purge/verify and how many enabled mods are deployed), mods,
-// collections, requirements, plugins (Bethesda games) and the start-up
-// auto-update check, over the game's Steam hero art.
+// (deploy/purge/verify and how many enabled mods are deployed), mods
+// (and updating them), collections, requirements, plugins (Bethesda
+// games) and the start-up auto-update check, over the game's Steam hero art.
 // Games are picked and added in the Games view.
 
 import { showMsg, showToast, type ToastMsg } from "../app/toast";
@@ -10,14 +10,15 @@ import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
   BroomIcon,
+  DownloadSimpleIcon,
   FolderOpenIcon,
   PlayIcon,
   LightningIcon,
   ShieldCheckIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
-import { useCallback, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useId, type ReactNode } from "react";
 import { errMsg } from "../app/bridge";
 import { useActiveGame, useMods } from "../app/queries";
 import { useBusy, useDeploy, useDeployDue, useRun } from "../app/run";
@@ -45,6 +46,7 @@ import type {
   PurgeReport,
   ReqRow,
   Skip,
+  UpdateReport,
   VerifyReport,
 } from "../ipc/types";
 import { NoGame } from "../components/shell/NoGame";
@@ -95,6 +97,7 @@ function GameCards({ game }: { game: GameView }) {
         )}
       >
         <ModsCard
+          game={game.id}
           mods={mods.data?.mods}
           deploy={game.deploy}
           outOfSync={outOfSync}
@@ -430,16 +433,18 @@ function Stat({
   );
 }
 
-/** A small summary card: eyebrow title, content, and a link to the full view. */
+/** A small summary card: eyebrow title, content, and a link to the full view (with an optional action beside it). */
 function SummaryCard({
   title,
   view,
   linkLabel,
+  action,
   children,
 }: {
   title: string;
   view: ViewId;
   linkLabel: string;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   const setView = useUi((s) => s.setView);
@@ -448,15 +453,17 @@ function SummaryCard({
       {/* flex-1 pushes the link to the bottom when tiles in a row share one height. */}
       <CardSection className="flex flex-1 flex-col gap-5">
         <div className="flex-1">{children}</div>
-        <Button
-          size="sm"
-          tone="ghost"
-          className="self-start"
-          icon={<ArrowRightIcon aria-hidden size={15} />}
-          onClick={() => setView(view)}
-        >
-          {linkLabel}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            tone="ghost"
+            icon={<ArrowRightIcon aria-hidden size={15} />}
+            onClick={() => setView(view)}
+          >
+            {linkLabel}
+          </Button>
+          {action}
+        </div>
       </CardSection>
     </Card>
   );
@@ -487,10 +494,12 @@ function Count({
 }
 
 function ModsCard({
+  game,
   mods,
   deploy,
   outOfSync,
 }: {
+  game: string;
   mods: ModView[] | undefined;
   deploy: DeployStatus;
   outOfSync: boolean;
@@ -498,7 +507,12 @@ function ModsCard({
   const list = mods ?? [];
   const on = list.filter((m) => m.enabled).length;
   return (
-    <SummaryCard title="Mods" view="mods" linkLabel="Open Mods">
+    <SummaryCard
+      title="Mods"
+      view="mods"
+      linkLabel="Open Mods"
+      action={<UpdateModsButton game={game} mods={mods} />}
+    >
       <div className="grid grid-cols-2 gap-4">
         <Count n={list.length} label="installed" />
         <Count n={on} label="enabled" />
@@ -512,6 +526,61 @@ function ModsCard({
       </p>
     </SummaryCard>
   );
+}
+
+/**
+ * Check Nexus and install the game's mod updates (pinned ones stay). Shares the Mods Updates tab's busy
+ * key, so one run at a time from either place; the report goes to the same cache entry.
+ */
+function UpdateModsButton({ game, mods }: { game: string; mods: ModView[] | undefined }) {
+  const run = useRun();
+  const qc = useQueryClient();
+  const busy = useBusy("Install updates");
+  const reasonId = useId();
+  // Focusable with its reason when there is nothing to update (pad focus stays on it).
+  const none = mods !== undefined && !mods.length;
+  const update = async () => {
+    const r = await run("Update mods", () => ipc.updatesInstall({ refresh: true }, game), { key: "Install updates" });
+    if (!r) return;
+    qc.setQueryData(["updates", game], r);
+    showMsg(r.installed ? "success" : "info", modsUpdatedMsg(r));
+  };
+  return (
+    <>
+      <Button
+        size="sm"
+        tone="primary"
+        busy={busy}
+        inactive={none}
+        aria-describedby={none ? reasonId : undefined}
+        icon={<DownloadSimpleIcon aria-hidden size={16} />}
+        onClick={() => void update()}
+      >
+        Update mods
+      </Button>
+      {none && (
+        <span id={reasonId} className="text-caption text-dim">
+          No mods to update
+        </span>
+      )}
+    </>
+  );
+}
+
+export function modsUpdatedMsg(r: UpdateReport): ToastMsg {
+  // The backend keeps every update found in `updates` (installed ones included), so count by kind.
+  const pinned = r.updates.filter((u) => u.pinned).length;
+  // Failed downloads/installs and loader updates left for confirmation (no flag; both are in the log).
+  const missed = Math.max(0, r.updates.length - pinned - r.installed);
+  if (!r.installed && !r.checked && !r.stopped_early) return { title: "No updates", detail: "No Nexus mods to check" };
+  // Not "up to date" when updates were left or the check did not finish.
+  const clean = !pinned && !missed && !r.stopped_early;
+  if (!r.installed && clean) return { title: "No updates", detail: "All mods are up to date" };
+  const parts = r.installed ? [`${count(r.installed, "update")} installed`] : [];
+  if (pinned) parts.push(`${count(pinned, "pinned mod")} not updated`);
+  if (missed) parts.push(`${missed} not installed (see log)`);
+  if (r.stopped_early) parts.push("check stopped early (rate limit)");
+  return { title: r.installed ? "Updated" : "Nothing installed", detail: parts.join(" · ") };
 }
 
 function CollectionsCard({ game }: { game: string }) {

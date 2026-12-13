@@ -103,6 +103,20 @@ pub fn quit_app(app: AppHandle) {
     app.exit(0);
 }
 
+/// Diagnostic from the webview: what the Gamepad API exposes (Steam Input pads on a Deck).
+#[tauri::command(rename_all = "snake_case")]
+pub fn gamepad_log(line: String) {
+    tracing::info!("gamepad {}", one_log_line(&line));
+}
+
+/// Webview text as one bounded log line: no forged extra lines, no flooding.
+fn one_log_line(s: &str) -> String {
+    s.chars()
+        .take(1000)
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect()
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub fn app_info(state: St<'_>) -> AppInfo {
     let p = &state.0.paths;
@@ -1485,6 +1499,13 @@ pub async fn loader_log_get(app: AppHandle, state: St<'_>, run_id: i64) -> CmdRe
 mod loader_tests {
     use super::*;
     use crate::events::testing::Recorder;
+
+    /// Catches: webview text forging extra log lines (newlines) or flooding the log.
+    #[test]
+    fn gamepad_log_text_is_one_bounded_line() {
+        assert_eq!(one_log_line("a\nINFO fake\r\tb"), "a INFO fake  b");
+        assert_eq!(one_log_line(&"x".repeat(5000)).len(), 1000);
+    }
 
     /// Catches: installer output reaching the webview unredacted, a line
     /// split across events (a key could straddle two redaction passes),

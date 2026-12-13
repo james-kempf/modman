@@ -214,6 +214,7 @@ export function createDemoBackend(opts: DemoOptions = {}): FakeTransport {
       return { accounts: 1, added: shortcut ? 1 : 0, steam_running: false, exe: "/home/deck/Applications/vessel.AppImage" };
     },
     quit_app: () => undefined,
+    gamepad_log: () => undefined,
     app_ready: () => ({ startup_check: { system_busy: null, pending: [] }, queued: 0 }),
     startup_check: () => null,
     prompt_answer: (a: Args) => {
@@ -729,7 +730,8 @@ export function createDemoBackend(opts: DemoOptions = {}): FakeTransport {
           say(id, `Updated ${m.name} to ${m.version}`, "success");
         }
         if (installed) changed(g);
-        return { ...rep, updates: rep.updates.filter((u) => u.pinned), installed };
+        // Like the backend: `updates` keeps every update found; `installed` counts the ones installed.
+        return { ...rep, installed };
       }),
     // The browser is not opened in the demo; the backend would reject non-web schemes.
     open_url: (a: Args) => a!.url,
