@@ -360,6 +360,34 @@ function DeployTracker({
   );
 }
 
+/**
+ * Check Nexus for newer files of the active game's mods (no install) and report it in a toast. Shares the
+ * Mods Updates tab's busy key and cache entry (the Overview card and the Start menu).
+ */
+export function useCheckUpdates(): () => Promise<UpdateReport | undefined> {
+  const run = useRun();
+  const qc = useQueryClient();
+  const { game } = useActiveGame();
+  const id = game?.id;
+  return useCallback(async () => {
+    const r = await run("Check updates", () => ipc.updatesCheck(true, id), { key: "Check updates" });
+    if (!r) return r;
+    if (id) qc.setQueryData(["updates", id], r);
+    showMsg(r.updates.length ? "info" : "success", checkedMsg(r));
+    return r;
+  }, [run, qc, id]);
+}
+
+export function checkedMsg(r: UpdateReport): ToastMsg {
+  if (!r.checked && !r.stopped_early) return { title: "No updates", detail: "No Nexus mods to check" };
+  const n = r.updates.length;
+  const limit = r.stopped_early ? " · check stopped early (rate limit)" : "";
+  if (!n) return r.stopped_early
+    ? { title: "Check incomplete", detail: `No updates found so far${limit}` }
+    : { title: "No updates", detail: "All mods are up to date" };
+  return { title: "Updates available", detail: `${count(n, "update")} found · see Mods > Updates${limit}` };
+}
+
 /** Verify the active game's deployment and report it (the Deployment card and the Start menu). */
 export function useVerify(): () => Promise<VerifyReport | undefined> {
   const run = useRun();
@@ -536,6 +564,8 @@ function UpdateModsButton({ game, mods }: { game: string; mods: ModView[] | unde
   const run = useRun();
   const qc = useQueryClient();
   const busy = useBusy("Install updates");
+  const checking = useBusy("Check updates");
+  const check = useCheckUpdates();
   const reasonId = useId();
   // Focusable with its reason when there is nothing to update (pad focus stays on it).
   const none = mods !== undefined && !mods.length;
@@ -547,6 +577,14 @@ function UpdateModsButton({ game, mods }: { game: string; mods: ModView[] | unde
   };
   return (
     <>
+      <Button
+        size="sm"
+        busy={checking}
+        icon={<ArrowsClockwiseIcon aria-hidden size={16} />}
+        onClick={() => void check()}
+      >
+        Check for updates
+      </Button>
       <Button
         size="sm"
         tone="primary"

@@ -559,7 +559,7 @@ describe("controller mode (html[data-pad])", () => {
     act(() => opener.focus());
     act(() => performNav({ type: "menu" }));
     const dlg = await screen.findByRole("dialog", { name: "Menu" });
-    expect(within(dlg).getAllByRole("button").map((b) => b.textContent)).toEqual(["Deploy", "Verify", "Purge", "Quit"]);
+    expect(within(dlg).getAllByRole("button").map((b) => b.textContent)).toEqual(["Deploy", "Verify", "Purge", "Check for updates", "Quit"]);
     expect(document.activeElement).toBe(within(dlg).getByRole("button", { name: "Deploy" }));
     // D-pad moves within the menu.
     act(() => performNav({ type: "move", dir: "down" }));
@@ -580,6 +580,7 @@ describe("controller mode (html[data-pad])", () => {
     const { renderApp, t } = await setup({
       deploy: () => deployReport(),
       verify: () => ({ intact: 3, issues: [], interrupted: false }),
+      updates_check: () => ({ checked: 1, fetched: 1, stopped_early: false, updates: [], installed: 0 }),
       purge: () => null,
       quit_app: () => undefined,
     });
@@ -594,7 +595,7 @@ describe("controller mode (html[data-pad])", () => {
       act(() => b.focus());
       act(() => performNav({ type: "select" }));
     };
-    for (const [name, cmd] of [["Deploy", "deploy"], ["Verify", "verify"], ["Purge", "purge"]] as const) {
+    for (const [name, cmd] of [["Deploy", "deploy"], ["Verify", "verify"], ["Purge", "purge"], ["Check for updates", "updates_check"]] as const) {
       await pick(name);
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       await waitFor(() => expect(t.callsOf(cmd)).toHaveLength(1));

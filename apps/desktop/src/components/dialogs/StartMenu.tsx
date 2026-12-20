@@ -4,13 +4,13 @@
 // does (Purge's confirmation prompt included); Quit closes the app (the window's close button is out of reach
 // in Game Mode).
 
-import { BroomIcon, LightningIcon, PowerIcon, ShieldCheckIcon } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, BroomIcon, LightningIcon, PowerIcon, ShieldCheckIcon } from "@phosphor-icons/react";
 import { useActiveGame } from "../../app/queries";
 import { useBusy, useDeploy } from "../../app/run";
 import { useUi } from "../../app/store";
 import * as ipc from "../../ipc/commands";
 import { START_MENU_ATTR } from "../../nav/actions";
-import { usePurge, useVerify } from "../../views/Overview";
+import { useCheckUpdates, usePurge, useVerify } from "../../views/Overview";
 import { Button } from "../ui";
 import { Dialog } from "./Dialog";
 
@@ -26,9 +26,11 @@ export function StartMenu() {
   const deploy = useDeploy();
   const verify = useVerify();
   const purge = usePurge();
+  const checkUpdates = useCheckUpdates();
   const deploying = useBusy("Deploy");
   const verifying = useBusy("Verify");
   const purging = useBusy("Purge");
+  const checking = useBusy("Check updates");
   // Close first: the action's own prompts (Purge's confirmation) open over the app, and its toast is in view.
   const then = (fn: () => Promise<unknown>) => () => {
     close();
@@ -36,7 +38,7 @@ export function StartMenu() {
   };
   const noGame = !game;
   return (
-    <Dialog title="Menu" subtitle={noGame ? "Pick a game in Games to deploy, verify or purge it." : game.name} onBack={close}>
+    <Dialog title="Menu" subtitle={noGame ? "Pick a game in Games to deploy, verify, purge or update it." : game.name} onBack={close}>
       <div {...{ [START_MENU_ATTR]: "" }} className="grid gap-2">
         <Button
           tone="primary"
@@ -53,6 +55,9 @@ export function StartMenu() {
         </Button>
         <Button tone="danger" size="lg" busy={purging} inactive={noGame} icon={<BroomIcon aria-hidden size={17} />} onClick={then(purge)}>
           Purge
+        </Button>
+        <Button size="lg" busy={checking} inactive={noGame} icon={<ArrowsClockwiseIcon aria-hidden size={17} />} onClick={then(checkUpdates)}>
+          Check for updates
         </Button>
         <Button tone="ghost" size="lg" icon={<PowerIcon aria-hidden size={17} />} onClick={() => void ipc.quitApp()}>
           Quit
